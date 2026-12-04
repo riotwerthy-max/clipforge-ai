@@ -1,160 +1,134 @@
 const express = require("express");
-const multer = require("multer");
 const path = require("path");
-const fs = require("fs");
-const os = require("os");
-const { spawn } = require("child_process");
-const crypto = require("crypto");
 
 const app = express();
+app.use(express.json({ limit: "1mb" }));
+app.use(express.static(path.join(__dirname, "public")));
+
 const PORT = process.env.PORT || 3000;
-const ROOT = __dirname;
-const JOBS = path.join(os.tmpdir(), "clipforge-jobs");
-fs.mkdirSync(JOBS, { recursive: true });
-
-app.use(express.json({ limit: "2mb" }));
-app.use(express.static(ROOT));
-app.use("/files", express.static(JOBS));
-
-const upload = multer({
-  dest: path.join(os.tmpdir(), "clipforge-uploads"),
-  limits: { fileSize: 50 * 1024 * 1024 },
-  fileFilter: (_req, file, cb) => {
-    const allowed = file.mimetype.startsWith("image/") ||
-      ["video/mp4", "video/quicktime", "video/webm", "video/x-matroska"].includes(file.mimetype);
-    if (allowed) cb(null, true);
-    else cb(new Error("Поддерживаются изображения PNG/JPG и видео MP4/MOV/WebM до 50 МБ."));
-  }
-});
-
+const KEY = process.env.SHOTSTACK_API_KEY;
+const ENV = process.env.SHOTSTACK_ENV === "production" ? "v1" : "stage";
+const API = `https://api.shotstack.io/edit/${ENV}`;
 const jobs = new Map();
 
-function run(cmd, args, opts = {}) {
-  return new Promise((resolve, reject) => {
-    const p = spawn(cmd, args, { ...opts });
-    let stdout = "", stderr = "";
-    p.stdout?.on("data", d => stdout += d.toString());
-    p.stderr?.on("data", d => stderr += d.toString());
-    p.on("error", reject);
-    p.on("close", code => code === 0 ? resolve({ stdout, stderr }) :
-      reject(new Error(stderr.slice(-1800) || `${cmd} завершился с кодом ${code}`)));
-  });
-}
-function safeName(s) { return s.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 60); }
-function update(id, patch) { jobs.set(id, { ...jobs.get(id), ...patch, updatedAt: Date.now() }); }
-
-async function probe(file) {
-  const { stdout } = await run("ffprobe", ["-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",file]);
-  return Number(stdout.trim());
-}
-
-// Audio-energy sampling: a practical MVP heuristic, not semantic AI understanding.
-async function findHighlights(file, duration) {
-  const { stderr } = await run("ffmpeg", [
-    "-hide_banner","-i",file,"-vn","-af",
-    "aresample=8000,asetnsamples=n=8000:p=1,astats=metadata=1:reset=1,ametadata=print:key=lavfi.astats.Overall.RMS_level",
-    "-f","null","-"
-  ]);
-  const vals = [];
-  for (const line of stderr.split(/\r?\n/)) {
-    const m = line.match(/lavfi\.astats\.Overall\.RMS_level=(-?[\d.]+)/);
-    if (m) vals.push(Number(m[1]));
-  }
-  // One sample per second; smooth with a 5-second window.
-  const usable = Math.max(0, Math.floor(duration) - 40);
-  if (usable <= 0) throw new Error("Видео должно быть длиннее 40 секунд.");
-  const scores = [];
-  for (let s = 0; s <= usable; s++) {
-    const chunk = vals.slice(s, s + 5).filter(Number.isFinite);
-    const avg = chunk.length ? chunk.reduce((a,b) => a+b, 0) / chunk.length : -60;
-    scores.push({ start: Math.max(0, Math.min(usable, s - 17)), score: avg });
-  }
-  scores.sort((a,b) => b.score - a.score);
-  const chosen = [];
-  for (const c of scores) {
-    if (chosen.every(x => Math.abs(x.start - c.start) >= 38)) chosen.push(c);
-    if (chosen.length === 5) break;
-  }
-  while (chosen.length < 5) {
-    const start = Math.round((usable * chosen.length) / 5);
-    if (chosen.every(x => Math.abs(x.start - start) >= 15)) chosen.push({start, score:-99});
-    else chosen.push({start: Math.max(0, usable - chosen.length * 42), score:-99});
-  }
-  return chosen.slice(0,5).sort((a,b)=>a.start-b.start);
-}
-
-async function makeClip(input, output, start, bannerPath, bannerText, bannerMime) {
-  const args = ["-y", "-ss", String(start), "-i", input];
-
-  if (bannerPath) {
-    const isVideo = (bannerMime || "").startsWith("video/");
-    if (isVideo) {
-      // Loop the uploaded advert if it is shorter than five seconds.
-      args.push("-stream_loop", "-1", "-i", bannerPath);
-    } else {
-      args.push("-loop", "1", "-framerate", "25", "-i", bannerPath);
-    }
-
-    args.push(
-      "-filter_complex",
-      "[1:v]setpts=PTS-STARTPTS,trim=duration=5,scale=720:180:force_original_aspect_ratio=decrease[ad];" +
-      "[0:v][ad]overlay=(main_w-overlay_w)/2:(main_h-overlay_h)/2:enable='between(t,17.5,22.5)'[v]"
-    );
-    args.push("-map", "[v]", "-map", "0:a?");
-  } else {
-    const txt = (bannerText || "ВАША РЕКЛАМА").replace(/[^а-яА-Яa-zA-Z0-9 .,!?_-]/g, "").slice(0,35);
-    const escaped = txt.replace(/'/g, "\\'").replace(/:/g, "\\:");
-    args.push("-vf", `drawbox=x=0:y=ih*0.36:w=iw:h=ih*0.28:color=black@0.78:t=fill:enable='between(t,17.5,22.5)',drawtext=text='${escaped}':fontcolor=white:fontsize=h/18:x=(w-text_w)/2:y=(h-text_h)/2:enable='between(t,17.5,22.5)'`);
-  }
-
-  args.push("-t","40","-c:v","libx264","-preset","veryfast","-crf","23","-c:a","aac","-b:a","128k","-movflags","+faststart",output);
-  await run("ffmpeg", args);
-}
-
-async function processJob(id, url, bannerPath, bannerText, bannerMime) {
-  const dir = path.join(JOBS, id);
-  fs.mkdirSync(dir, { recursive: true });
-  const input = path.join(dir, "source.mp4");
+function validHttpUrl(value) {
   try {
-    update(id, { status:"processing", progress:8, message:"Загружаем исходное видео…" });
-    await run("yt-dlp", ["--no-playlist","-f","bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/b","--merge-output-format","mp4","-o",input,url]);
-    const duration = await probe(input);
-    if (!Number.isFinite(duration) || duration < 40) throw new Error("Видео короче 40 секунд или его длительность не удалось определить.");
-    update(id, { progress:32, message:"Ищем энергичные моменты…" });
-    const moments = await findHighlights(input, duration);
-    const clips = [];
-    for (let i=0;i<moments.length;i++) {
-      update(id, { progress: 38 + i*11, message:`Создаём клип ${i+1} из 5…` });
-      const name = `clip-${i+1}.mp4`;
-      await makeClip(input, path.join(dir,name), moments[i].start, bannerPath, bannerText, bannerMime);
-      clips.push({ name:`Эпичный момент ${i+1}`, start: moments[i].start, url:`/files/${id}/${name}` });
-    }
-    update(id, { status:"done", progress:100, message:"Готово! Пять клипов готовы к скачиванию.", clips });
-  } catch (e) {
-    update(id, { status:"error", progress:0, message:e.message || "Не удалось обработать видео." });
-  } finally {
-    if (bannerPath) fs.rm(bannerPath, {force:true}, ()=>{});
+    const u = new URL(value);
+    return u.protocol === "https:" || u.protocol === "http:";
+  } catch { return false; }
+}
+function isYouTube(value) {
+  try {
+    const h = new URL(value).hostname.replace(/^www\./, "");
+    return ["youtube.com", "m.youtube.com", "youtu.be", "youtube-nocookie.com"].includes(h);
+  } catch { return false; }
+}
+async function shotstack(url, body) {
+  const response = await fetch(url, {
+    method: body ? "POST" : "GET",
+    headers: { "x-api-key": KEY, "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.message || data.error || `Shotstack вернул HTTP ${response.status}`);
+  return data.response || data;
+}
+async function probe(src) {
+  const data = await shotstack(`${API}/probe/${encodeURIComponent(src)}`);
+  const meta = data.metadata || data;
+  const stream = (meta.streams || []).find(s => s.codec_type === "video");
+  const duration = Number(stream?.duration || meta.duration);
+  const rate = stream?.avg_frame_rate || "30/1";
+  const [a,b] = rate.split("/").map(Number);
+  const fps = a && b ? a / b : 30;
+  if (!Number.isFinite(duration) || duration < 40) throw new Error("Видео должно быть не короче 40 секунд и доступно по прямой ссылке на MP4.");
+  return { duration, fps };
+}
+function buildEdit(src, banner, trim, fps, captionStyle) {
+  const play = 17.5, hold = 5, tail = 17.5, total = 40;
+  const video = {
+    type: "video", src, trim, volume: 1,
+    speed: [
+      { from: 1, to: 1, start: 0, length: play },
+      { from: 0, to: 0, start: play, length: hold },
+      { from: 1, to: 1, start: play + hold, length: tail }
+    ]
+  };
+  const tracks = [];
+  if (banner) {
+    const videoBanner = /\.(mp4|mov|webm)(\?|$)/i.test(banner);
+    tracks.push({ clips: [{
+      asset: videoBanner
+        ? { type: "video", src: banner, volume: 0, fit: "contain" }
+        : { type: "image", src: banner, fit: "contain" },
+      start: play, length: hold, position: "center", scale: 0.9
+    }]});
   }
+  tracks.push({ clips: [{
+    asset: {
+      type: "rich-caption",
+      src: "alias://clipforge-source",
+      font: { family: "Montserrat", size: 52, color: "#FFFFFF", weight: 800 },
+      background: { color: "#101018", opacity: 0.78 },
+      stroke: { color: "#000000", width: 2 },
+      highlight: { color: "#FFE45E" },
+      position: "bottom"
+    },
+    start: 0, length: total
+  }]});
+  tracks.push({ clips: [{
+    asset: video, start: 0, length: total, alias: "clipforge-source",
+    fit: "crop", position: "center"
+  }]});
+  return {
+    timeline: { background: "#000000", tracks },
+    output: { format: "mp4", size: { width: 1080, height: 1920 }, fps: Math.max(24, Math.min(30, Math.round(fps))) }
+  };
 }
 
-app.post("/api/jobs", upload.single("banner"), async (req,res) => {
-  const url = (req.body.url || "").trim();
-  let parsed;
-  try { parsed = new URL(url); } catch { return res.status(400).json({error:"Вставьте корректную ссылку на YouTube."}); }
-  if (!["youtube.com","www.youtube.com","m.youtube.com","youtu.be","www.youtu.be"].includes(parsed.hostname))
-    return res.status(400).json({error:"Пока поддерживаются только ссылки YouTube."});
-  const id = crypto.randomBytes(8).toString("hex");
-  const bannerPath = req.file?.path || null;
-  const bannerText = (req.body.bannerText || "ВАША РЕКЛАМА").slice(0,35);
-  jobs.set(id, { id, status:"queued", progress:0, message:"Задача создана.", clips:[], createdAt:Date.now() });
-  res.json({ id });
-  processJob(id,url,bannerPath,bannerText,req.file?.mimetype);
+app.post("/api/create", async (req, res) => {
+  try {
+    if (!KEY) return res.status(503).json({ error: "Не задан SHOTSTACK_API_KEY в Render → Environment." });
+    const { youtubeUrl = "", sourceUrl = "", bannerUrl = "" } = req.body || {};
+    if (youtubeUrl && !validHttpUrl(youtubeUrl)) return res.status(400).json({ error: "Проверь ссылку YouTube." });
+    if (youtubeUrl && isYouTube(sourceUrl)) return res.status(400).json({ error: "YouTube-ссылка не является прямой ссылкой на видеофайл. Для монтажа нужен разрешённый прямой MP4-источник. Защиту и ограничения YouTube этот сервис не обходит." });
+    if (!validHttpUrl(sourceUrl)) return res.status(400).json({ error: "Добавь прямую HTTPS-ссылку на MP4-видеофайл, доступный для обработки. Одной ссылки на страницу YouTube недостаточно." });
+    if (bannerUrl && !validHttpUrl(bannerUrl)) return res.status(400).json({ error: "Ссылка на рекламный баннер должна начинаться с http:// или https://." });
+
+    const { duration, fps } = await probe(sourceUrl);
+    const segment = 35;
+    const maxStart = Math.max(0, duration - segment);
+    const starts = Array.from({length:5}, (_,i) => Math.round((maxStart * i / 4) * 100) / 100);
+    const id = `cf_${Date.now()}`;
+    const record = { id, status: "rendering", clips: [], createdAt: new Date().toISOString() };
+    jobs.set(id, record);
+
+    for (let i = 0; i < starts.length; i++) {
+      const edit = buildEdit(sourceUrl, bannerUrl, starts[i], fps);
+      const queued = await shotstack(`${API}/render`, edit);
+      record.clips.push({ number: i + 1, renderId: queued.id, status: "queued", trim: starts[i] });
+    }
+    res.json({ jobId: id, message: "Пять клипов отправлены на рендеринг." });
+  } catch (e) {
+    res.status(400).json({ error: e.message || "Не удалось создать видео." });
+  }
 });
-app.get("/api/jobs/:id", (req,res) => {
-  const job = jobs.get(req.params.id);
-  if (!job) return res.status(404).json({error:"Задача не найдена или сервер перезапустился."});
-  res.json(job);
+
+app.get("/api/status/:id", async (req, res) => {
+  try {
+    const job = jobs.get(req.params.id);
+    if (!job) return res.status(404).json({ error: "Задача не найдена. Если сервер перезапускался, отправь её повторно." });
+    for (const clip of job.clips) {
+      if (clip.status === "done" || clip.status === "failed") continue;
+      const data = await shotstack(`${API}/render/${clip.renderId}`);
+      clip.status = data.status || "queued";
+      if (clip.status === "done") clip.downloadUrl = data.url;
+      if (clip.status === "failed") clip.error = data.error || "Ошибка рендеринга";
+    }
+    job.status = job.clips.every(c => c.status === "done" || c.status === "failed") ? "done" : "rendering";
+    res.json(job);
+  } catch (e) { res.status(502).json({ error: e.message }); }
 });
-app.get("/health", (_req,res)=>res.json({ok:true}));
-app.use((err,_req,res,_next)=>res.status(400).json({error:err.message || "Ошибка загрузки файла."}));
-app.listen(PORT, ()=>console.log(`ClipForge AI listening on ${PORT}`));
+
+app.get("/health", (_, res) => res.json({ ok: true, service: "CLIPFORGE AI" }));
+app.listen(PORT, () => console.log(`CLIPFORGE AI listening on ${PORT}`));
