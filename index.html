@@ -1,60 +1,49 @@
 <!doctype html>
-<html lang="ru">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#090a12">
-<title>CLIPFORGE AI — нарезка видео</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090a12"><title>CLIPFORGE AI — YouTube moments</title>
 <style>
-:root{--bg:#090a12;--panel:#111321;--panel2:#171a2b;--line:#252941;--muted:#9298b2;--text:#f6f7ff;--a:#9b7bff;--b:#4bdcff;--green:#57e6b1}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0%,#29204d 0,transparent 36%),var(--bg);color:var(--text);font-family:Manrope,system-ui,sans-serif;min-height:100vh}
-.wrap{width:min(100% - 32px,880px);margin:auto;padding:25px 0 60px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:48px}.brand{display:flex;gap:11px;align-items:center;font-weight:800;letter-spacing:1.5px;font-size:15px}.logo{width:37px;height:37px;border-radius:12px;background:linear-gradient(135deg,var(--a),var(--b));display:grid;place-items:center;color:#080914;font-size:18px;box-shadow:0 6px 25px #8266ff55}.pill{font-size:11px;color:#c3b4ff;border:1px solid #55458b;border-radius:30px;padding:7px 11px;background:#a080ff12}
-.hero{text-align:center;margin:0 auto 30px}.eyebrow{color:var(--b);font-size:11px;letter-spacing:2.4px;font-weight:800}.hero h1{font-size:clamp(34px,8vw,57px);line-height:1.08;letter-spacing:-2.3px;margin:14px 0 13px}.grad{background:linear-gradient(90deg,#b79aff,#5de2ff);-webkit-background-clip:text;background-clip:text;color:transparent}.hero p{color:var(--muted);font-size:14px;line-height:1.7;max-width:530px;margin:auto}
-.card{background:linear-gradient(145deg,#15182a,#101220);border:1px solid var(--line);border-radius:23px;padding:22px;box-shadow:0 24px 70px #0005}.label{font-size:12px;font-weight:700;margin:0 0 10px;display:block}.input{width:100%;height:54px;border:1px solid #303550;background:#0b0d18;color:white;border-radius:13px;padding:0 15px;font:inherit;font-size:14px;outline:none}.input:focus{border-color:var(--a);box-shadow:0 0 0 3px #9b7bff20}.hint{font-size:11px;color:var(--muted);margin:8px 1px 18px;line-height:1.5}.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.upload{border:1px dashed #414665;border-radius:13px;padding:14px;background:#0c0e1a;min-height:78px}.upload input{width:100%;font-size:11px;color:var(--muted)}.upload small{display:block;color:var(--muted);font-size:10px;margin-top:8px}.btn{border:0;width:100%;height:56px;border-radius:14px;margin-top:18px;background:linear-gradient(100deg,#9876ff,#54d9ed);color:#090a14;font:800 14px Manrope;letter-spacing:.3px;cursor:pointer;box-shadow:0 9px 28px #8064ff35}.btn:disabled{opacity:.55;cursor:wait}.features{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0 35px}.feat{border:1px solid var(--line);border-radius:15px;padding:14px 11px;background:#101220;text-align:center}.feat b{display:block;font-size:12px;margin:7px 0 3px}.feat span{font-size:10px;color:var(--muted)}.icon{font-size:19px}.section-title{font-size:17px;font-weight:800;margin:32px 0 14px}.status{display:none;margin-top:18px;border:1px solid var(--line);background:#0b0d18;border-radius:14px;padding:16px}.status.show{display:block}.statusline{display:flex;justify-content:space-between;font-size:12px;margin-bottom:11px}.bar{height:7px;background:#24283e;border-radius:20px;overflow:hidden}.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a),var(--b));transition:width .5s}.msg{font-size:11px;color:var(--muted);margin-top:10px;line-height:1.5}.results{display:grid;gap:11px;margin-top:14px}.result{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);background:#111422;border-radius:14px;padding:14px}.rname{font-size:12px;font-weight:700}.rsub{font-size:10px;color:var(--muted);margin-top:4px}.download{font-size:11px;text-decoration:none;color:#b9a7ff;border:1px solid #51447f;padding:9px 11px;border-radius:10px;white-space:nowrap}.foot{text-align:center;color:#666d88;font-size:10px;line-height:1.7;margin-top:35px}.foot a{color:#9991c9}
-@media(max-width:520px){.wrap{width:min(100% - 22px,880px);padding-top:17px}.top{margin-bottom:38px}.card{padding:17px}.grid{grid-template-columns:1fr}.features{gap:7px}.feat{padding:12px 5px}.feat span{font-size:9px}.hero h1{letter-spacing:-1.6px}}
-</style>
-</head>
-<body><main class="wrap">
-<header class="top"><div class="brand"><div class="logo">✦</div>CLIPFORGE <span class="grad">AI</span></div><div class="pill">VIDEO STUDIO · BETA</div></header>
-<section class="hero"><div class="eyebrow">YOUR VIDEO. FIVE MOMENTS.</div><h1>Длинное видео.<br><span class="grad">Пять сильных клипов.</span></h1><p>Вставь ссылку на ролик — получи пять вертикально неориентированных MP4-фрагментов по 40 секунд с рекламной вставкой.</p></section>
+*{box-sizing:border-box}body{margin:0;background:#090a12;color:#f6f7ff;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:760px;margin:auto;padding:24px 16px 60px}.brand{font-weight:900;letter-spacing:1.5px}.logo{display:inline-grid;place-items:center;background:linear-gradient(135deg,#9b7bff,#4bdcff);color:#090a12;border-radius:11px;width:34px;height:34px;margin-right:8px}
+.hero{text-align:center;padding:44px 0 25px}.tag{color:#4bdcff;font-size:11px;letter-spacing:2px;font-weight:800}.hero h1{font-size:clamp(34px,8vw,52px);line-height:1.08;margin:14px 0}.grad{background:linear-gradient(90deg,#b79aff,#5de2ff);background-clip:text;color:transparent}.hero p{color:#9ba1b8;line-height:1.65;font-size:14px}
+.card{background:#121526;border:1px solid #292e49;border-radius:20px;padding:20px}.label{display:block;font-size:12px;font-weight:700;margin:0 0 8px}.input{width:100%;padding:15px;border:1px solid #353b58;border-radius:12px;background:#0b0d18;color:white;font-size:15px;margin-bottom:16px}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.btn{width:100%;padding:16px;border:0;border-radius:13px;background:linear-gradient(100deg,#9876ff,#54d9ed);font-weight:900;color:#080914;font-size:14px}
+.note{font-size:11px;line-height:1.6;color:#969db5;margin-top:12px}.results{display:grid;gap:14px;margin-top:18px}.item{background:#171b2d;border:1px solid #303653;border-radius:15px;padding:14px}.item h3{margin:0 0 8px;font-size:14px}.item p{color:#9ba1b8;font-size:11px;margin:0 0 10px}.actions{display:flex;gap:9px;flex-wrap:wrap}.link{display:inline-block;text-decoration:none;padding:10px 12px;border:1px solid #65539c;color:#c7b9ff;border-radius:10px;font-size:12px}.player{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;margin-top:10px;background:#000}.hidden{display:none}.error{color:#ff9d9d;font-size:12px;margin:10px 0}.foot{color:#747b95;text-align:center;font-size:10px;line-height:1.6;margin-top:26px}
+@media(max-width:500px){.row{grid-template-columns:1fr}.card{padding:16px}}
+</style></head><body><main class="wrap">
+<div class="brand"><span class="logo">✦</span>CLIPFORGE <span class="grad">AI</span></div>
+<section class="hero"><div class="tag">YOUTUBE MOMENT FINDER</div><h1>Пять моментов.<br><span class="grad">Одна ссылка.</span></h1><p>Создай пять ссылок на 40-секундные отрезки публичного YouTube-видео и открывай каждый момент в YouTube-плеере.</p></section>
 <section class="card">
-<label class="label" for="url">① Ссылка на YouTube</label><input class="input" id="url" type="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="url">
-<div class="hint">Обрабатывай только видео, на которые у тебя есть права или разрешение.</div>
-<div class="grid"><div><label class="label">② Рекламный баннер (необязательно)</label><div class="upload"><input id="banner" type="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime,video/webm"><small>PNG / JPG / WebP или MP4 / MOV / WebM · до 50 МБ · покажем 5 секунд в середине</small></div></div><div><label class="label" for="bannerText">Текст, если нет картинки</label><input class="input" id="bannerText" maxlength="35" value="ВАША РЕКЛАМА" style="height:46px"><div class="hint">Отображается в центре клипа с 17,5 по 22,5 секунды.</div></div></div>
-<button class="btn" id="go">✦ СОЗДАТЬ 5 КЛИПОВ</button>
-<div class="status" id="status"><div class="statusline"><b id="statusTitle">Обработка видео</b><span id="pct">0%</span></div><div class="bar"><i id="bar"></i></div><div class="msg" id="msg">Подготавливаем задачу…</div></div>
-<div class="results" id="results"></div>
-</section>
-<div class="features"><div class="feat"><div class="icon">◈</div><b>5 вариантов</b><span>Разные моменты ролика</span></div><div class="feat"><div class="icon">⏱</div><b>40 секунд</b><span>Длина каждого клипа</span></div><div class="feat"><div class="icon">▣</div><b>Реклама 5 сек.</b><span>Баннер в середине</span></div></div>
-<div class="foot">CLIPFORGE AI · BETA<br>Алгоритм первой версии выбирает моменты по звуковой активности. Это не полноценное семантическое распознавание сюжета.<br>Не загружай приватные или защищённые материалы. Результаты хранятся временно на сервере.</div>
-</main>
-<script>
+<label class="label" for="url">Ссылка на YouTube</label><input class="input" id="url" placeholder="https://youtu.be/..." inputmode="url">
+<div class="row"><div><label class="label" for="duration">Длительность видео (секунды)</label><input class="input" id="duration" type="number" min="40" max="86400" placeholder="Например, 600"></div><div><label class="label" for="clip">Длина отрезка (секунды)</label><input class="input" id="clip" type="number" value="40" min="10" max="180"></div></div>
+<button class="btn" id="make">СОЗДАТЬ 5 ССЫЛОК</button><div class="error" id="error"></div>
+<div class="note">Укажи длительность ролика вручную. Эта версия распределяет пять отрезков по видео, но не распознаёт эпичные моменты автоматически. Ссылки открывают встроенный YouTube-плеер, а не скачиваемые MP4.</div>
+</section><section id="results" class="results"></section>
+<div class="foot">CLIPFORGE AI · YOUTUBE PLAYER MODE<br>Видео воспроизводится на YouTube. Мы не скачиваем, не изменяем и не сохраняем видеоматериалы YouTube.</div>
+</main><script>
 const $=id=>document.getElementById(id);
-let timer=null;
-function showError(s){$("status").classList.add("show");$("statusTitle").textContent="Не получилось";$("msg").textContent=s;$("bar").style.width="0%";$("pct").textContent="";}
-$("go").addEventListener("click",async()=>{
- const url=$("url").value.trim();
- if(!url){$("url").focus();return showError("Сначала вставь ссылку на YouTube.");}
- $("go").disabled=true;$("go").textContent="ОТПРАВЛЯЕМ…";$("results").innerHTML="";
- $("status").classList.add("show");$("statusTitle").textContent="Обработка видео";$("msg").textContent="Создаём задачу…";
- const fd=new FormData();fd.append("url",url);fd.append("bannerText",$("bannerText").value);
- if($("banner").files[0])fd.append("banner",$("banner").files[0]);
- try{
-  const r=await fetch("/api/jobs",{method:"POST",body:fd});const data=await r.json();if(!r.ok)throw new Error(data.error||"Ошибка запуска");
-  poll(data.id);
- }catch(e){showError(e.message);$("go").disabled=false;$("go").textContent="✦ СОЗДАТЬ 5 КЛИПОВ";}
-});
-async function poll(id){
- try{
-  const r=await fetch("/api/jobs/"+id);const j=await r.json();if(!r.ok)throw new Error(j.error||"Ошибка статуса");
-  $("bar").style.width=(j.progress||0)+"%";$("pct").textContent=(j.progress||0)+"%";$("msg").textContent=j.message||"В работе…";
-  if(j.status==="done"){
-   $("statusTitle").textContent="Готово";$("results").innerHTML=j.clips.map((c,i)=>`<div class="result"><div><div class="rname">✦ ${c.name}</div><div class="rsub">40 секунд · начало с ${Math.floor(c.start/60)}:${String(Math.floor(c.start%60)).padStart(2,"0")}</div></div><a class="download" href="${c.url}" download="clip-${i+1}.mp4">↓ Скачать</a></div>`).join("");
-   $("go").disabled=false;$("go").textContent="✦ СОЗДАТЬ ЕЩЁ 5 КЛИПОВ";return;
-  }
-  if(j.status==="error")throw new Error(j.message);
-  setTimeout(()=>poll(id),2500);
- }catch(e){showError(e.message);$("go").disabled=false;$("go").textContent="✦ ПОПРОБОВАТЬ СНОВА";}
-}
+function parseId(v){try{const u=new URL(v);if(u.hostname==="youtu.be")return u.pathname.split("/").filter(Boolean)[0];if(u.hostname.endsWith("youtube.com")){if(u.pathname==="/watch")return u.searchParams.get("v");const m=u.pathname.match(/\/(embed|shorts|live)\/([^/?]+)/);return m?.[2]||null}}catch{}return null}
+function fmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+$("make").onclick=()=>{
+ const id=parseId($("url").value.trim()),duration=Number($("duration").value),len=Number($("clip").value);
+ $("error").textContent="";$("results").innerHTML="";
+ if(!id){$("error").textContent="Вставь корректную ссылку YouTube.";return}
+ if(!Number.isFinite(duration)||duration<40||!Number.isFinite(len)||len<10||len>180){$("error").textContent="Проверь длительность видео и отрезка.";return}
+ const maxStart=Math.max(0,duration-len),starts=[];
+ // Five evenly distributed, non-overlapping windows, with a small margin at the start/end.
+ for(let i=0;i<5;i++)starts.push(Math.round(maxStart*i/4));
+ const root=$("results");
+ starts.forEach((start,i)=>{
+  const end=Math.min(duration,start+len),watch=`https://www.youtube.com/watch?v=${encodeURIComponent(id)}&t=${start}s`;
+  const embed=`https://www.youtube.com/embed/${encodeURIComponent(id)}?start=${start}&end=${end}`;
+  const el=document.createElement("article");el.className="item";
+  const h=document.createElement("h3");h.textContent=`Момент ${i+1} · ${fmt(start)}–${fmt(end)}`;
+  const p=document.createElement("p");p.textContent=`Отрезок ${len} секунд · просмотр на YouTube`;
+  const a=document.createElement("a");a.className="link";a.href=watch;a.target="_blank";a.rel="noopener";a.textContent="Открыть в YouTube";
+  const b=document.createElement("button");b.className="link";b.type="button";b.textContent="Предпросмотр";
+  const frame=document.createElement("iframe");frame.className="player hidden";frame.src=embed;frame.title=`YouTube moment ${i+1}`;frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";frame.allowFullscreen=true;
+  b.onclick=()=>{frame.classList.toggle("hidden");b.textContent=frame.classList.contains("hidden")?"Предпросмотр":"Скрыть предпросмотр"};
+  const actions=document.createElement("div");actions.className="actions";actions.append(a,b);
+  el.append(h,p,actions,frame);root.append(el);
+ });
+};
 </script></body></html>
