@@ -1,30 +1,35 @@
-# CLIPFORGE AI — no-login MVP
+# CLIPFORGE AI — Twitch OAuth VOD build
 
-Веб-приложение без входа через Twitch. В интерфейсе есть поле для ссылки на Twitch-канал/стрим/VOD; пока оно валидирует ссылку и сообщает, что автоматическое получение MP4 ещё не подключено. Для фактической обработки посетитель загружает собственный видеофайл и рекламный баннер (или вводит рекламный текст). Сервер создаёт пять MP4-клипов по 40 секунд и добавляет рекламную вставку на отрезке 17,5–22,5 секунды.
+This build adds a Twitch sign-in button (OAuth authorization-code flow) and processes Twitch VOD URLs using Twitch's official Create Clip From VOD and Get Clips Download APIs. It does **not** scrape Twitch pages or bypass access controls.
 
-## Что реально работает в этой версии
-- Загрузка исходного видео MP4 / MOV / WebM (до 100 МБ).
-- Загрузка рекламного изображения или видео либо текстовая плашка.
-- Создание пяти фрагментов по 40 секунд.
-- Эвристический выбор моментов по звуковой активности (это не семантический ИИ и не гарантирует, что выбраны самые интересные сцены).
-- Скачивание пяти MP4.
-- Поле для публичной ссылки Twitch (проверка формата; обработка по ссылке пока не реализована).
-- Посетителям не нужен аккаунт Twitch.
+## Render environment variables (required)
 
-## Ограничение Twitch
-Вставка публичной ссылки Twitch сама по себе не даёт серверу универсального разрешения скачать исходный VOD в MP4. Поэтому эта версия намеренно не обещает обработку произвольных Twitch-ссылок и не пытается обходить ограничения платформы. Для дальнейшей интеграции можно добавить официальный OAuth-процесс для владельцев каналов или обработку файлов, которые пользователь имеет право загрузить.
+Create a Twitch application in the Twitch Developer Console and set:
 
-## Запуск локально
-Нужны Node.js 20+ и FFmpeg/FFprobe.
+- `TWITCH_CLIENT_ID` — application client ID
+- `TWITCH_CLIENT_SECRET` — application client secret (keep secret; never put it in frontend code)
+- `TWITCH_REDIRECT_URI` — exact callback URL: `https://YOUR-RENDER-SERVICE.onrender.com/auth/twitch/callback`
 
-```bash
-npm install
-npm start
-```
+In the Twitch application settings, register that exact callback URL as an OAuth Redirect URL. In Render → your service → Environment, add the three variables above, then redeploy. No source-code edits are needed to configure credentials.
 
-Откройте http://localhost:3000
+## User flow
 
-## Развёртывание на Render
-Загрузите содержимое папки в GitHub-репозиторий и создайте на Render Web Service из Dockerfile (или Blueprint из render.yaml). Переменные Twitch OAuth не нужны.
+1. Visitor clicks **Войти через Twitch** and is redirected to Twitch's own authorization page.
+2. Twitch redirects back to `/auth/twitch/callback`; the server exchanges the code and stores the access/refresh tokens in the server-side session.
+3. Visitor pastes a VOD URL such as `https://www.twitch.tv/videos/123456789` and uploads an optional banner.
+4. The backend checks that the signed-in user owns the VOD, creates five 40-second clips at spaced offsets, downloads those clips through Twitch's documented clips-download API, and uses FFmpeg to overlay the banner for five seconds in the middle.
 
-**Важно для эксплуатации:** бесплатный Render может засыпать; временные файлы и задачи хранятся на локальном диске и теряются при перезапуске/деплое. Для публичного коммерческого сервиса нужны постоянное хранилище, очередь фоновых задач, ограничения размера/длительности и защита от злоупотреблений. Не используйте бесплатную конфигурацию как production.
+## Access limitations (Twitch API)
+
+- This version intentionally supports VOD URLs (`/videos/ID`), not channel-page URLs or arbitrary live-stream URLs.
+- The signed-in Twitch user must own the VOD. The API also supports authorized channel editors; this starter implementation restricts to the logged-in broadcaster to avoid claiming access the app has not verified.
+- The OAuth scope requested is `channel:manage:clips`, used by Twitch's Create Clip From VOD and Get Clips Download endpoints.
+- Twitch can reject VODs that are unavailable, deleted, restricted, or not accessible to the logged-in user.
+- The app creates clips at evenly spaced positions. It is not yet semantic AI highlight detection.
+
+## Deployment notes
+
+- Docker installs FFmpeg (see Dockerfile).
+- Render's free filesystem is ephemeral and free instances can sleep. For a public paid service, add persistent storage and a database-backed session/job store before launch.
+- This starter uses in-memory sessions and job status; a restart logs users out and clears active job state.
+- Protect this service with rate limits, file retention cleanup, and a persistent job queue before accepting public traffic.
