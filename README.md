@@ -1,35 +1,29 @@
-# CLIPFORGE AI — Twitch VOD version
+# CLIPFORGE AI — no-login MVP
 
-## What it does
-- Twitch OAuth login.
-- Accepts Twitch VOD URLs (`https://www.twitch.tv/videos/ID`).
-- Requests five 40-second clips at evenly spaced offsets using Twitch's official Create Clip From VOD API.
-- Retrieves authorized clip download URLs via Twitch Get Clips Download API.
-- Downloads each clip and renders vertical 1080x1920 MP4 with FFmpeg.
-- Optional image/video ad banner uploaded from phone; shown centered and uncropped for 5 seconds over a frozen background.
-- Optional automatic speech subtitles using OpenAI Whisper API.
+Веб-приложение без входа через Twitch. Посетитель загружает собственный видеофайл и рекламный баннер (или вводит рекламный текст). Сервер создаёт пять MP4-клипов по 40 секунд и добавляет рекламную вставку на отрезке 17,5–22,5 секунды.
 
-This version does not extract arbitrary Twitch live streams or download VODs without account authorization. The connected Twitch account must be the broadcaster or an authorized channel editor. Twitch API may reject clips if channel settings/permissions do not allow clipping.
+## Что реально работает в этой версии
+- Загрузка исходного видео MP4 / MOV / WebM (до 100 МБ).
+- Загрузка рекламного изображения или видео либо текстовая плашка.
+- Создание пяти фрагментов по 40 секунд.
+- Эвристический выбор моментов по звуковой активности (это не семантический ИИ и не гарантирует, что выбраны самые интересные сцены).
+- Скачивание пяти MP4.
+- Посетителям не нужен аккаунт Twitch.
 
-## Required setup in Twitch Developer Console
-Create an application at https://dev.twitch.tv/console/apps
-- OAuth Redirect URL must exactly match your Render URL + `/auth/twitch/callback`
-- Category: Website Integration
-- Copy Client ID and generate Client Secret.
+## Ограничение Twitch
+Вставка публичной ссылки Twitch сама по себе не даёт серверу универсального разрешения скачать исходный VOD в MP4. Поэтому эта версия намеренно не обещает обработку произвольных Twitch-ссылок и не пытается обходить ограничения платформы. Для дальнейшей интеграции можно добавить официальный OAuth-процесс для владельцев каналов или обработку файлов, которые пользователь имеет право загрузить.
 
-## Render environment variables
-- `TWITCH_CLIENT_ID` — Twitch app client ID
-- `TWITCH_CLIENT_SECRET` — Twitch app client secret
-- `TWITCH_REDIRECT_URI` — `https://YOUR-SERVICE.onrender.com/auth/twitch/callback`
-- `SESSION_SECRET` — random long secret (Render can generate)
-- `OPENAI_API_KEY` — optional, enables Whisper captions (billed separately)
+## Запуск локально
+Нужны Node.js 20+ и FFmpeg/FFprobe.
 
-Deploy as Docker service (Dockerfile installs FFmpeg). Use a paid Render instance with persistent disk for production; free instances may sleep, have limited disk, and lose local files/restart in-memory jobs. For persistent production, mount disk at `/app/output` and `/app/uploads`.
+```bash
+npm install
+npm start
+```
 
-## Important limitations
-- Twitch API Create Clip From VOD is permission-gated; the authenticated user must be the broadcaster or channel editor.
-- This is not a general-purpose downloader for any channel's stream.
-- API-created clips can take time to appear; download URLs are temporary.
-- Five clips are sampled evenly across the VOD, not AI-selected by semantic highlights.
-- Subtitle generation is enabled only when OPENAI_API_KEY is configured.
-- The current session store and job store are in memory for MVP testing; use a database and secure cookie/session store before public commercial launch.
+Откройте http://localhost:3000
+
+## Развёртывание на Render
+Загрузите содержимое папки в GitHub-репозиторий и создайте на Render Web Service из Dockerfile (или Blueprint из render.yaml). Переменные Twitch OAuth не нужны.
+
+**Важно для эксплуатации:** бесплатный Render может засыпать; временные файлы и задачи хранятся на локальном диске и теряются при перезапуске/деплое. Для публичного коммерческого сервиса нужны постоянное хранилище, очередь фоновых задач, ограничения размера/длительности и защита от злоупотреблений. Не используйте бесплатную конфигурацию как production.

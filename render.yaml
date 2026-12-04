@@ -2,15 +2,6 @@ services:
   - type: web
     name: clipforge-ai
     runtime: docker
-    plan: starter
-    envVars:
-      - key: TWITCH_CLIENT_ID
-        sync: false
-      - key: TWITCH_CLIENT_SECRET
-        sync: false
-      - key: TWITCH_REDIRECT_URI
-        sync: false
-      - key: SESSION_SECRET
-        generateValue: true
-      - key: OPENAI_API_KEY
-        sync: false
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: true
