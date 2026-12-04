@@ -13,7 +13,7 @@ const JOBS = path.join(os.tmpdir(), "clipforge-jobs");
 fs.mkdirSync(JOBS, { recursive: true });
 
 app.use(express.json({ limit: "2mb" }));
-app.use(express.static(path.join(ROOT, "public")));
+app.use(express.static(ROOT));
 app.use("/files", express.static(JOBS));
 
 const upload = multer({
