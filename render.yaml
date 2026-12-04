@@ -1,12 +1,16 @@
 services:
   - type: web
     name: clipforge-ai
-    runtime: node
-    plan: free
-    buildCommand: npm install
-    startCommand: npm start
+    runtime: docker
+    plan: starter
     envVars:
-      - key: SHOTSTACK_API_KEY
+      - key: TWITCH_CLIENT_ID
         sync: false
-      - key: SHOTSTACK_ENV
-        value: stage
+      - key: TWITCH_CLIENT_SECRET
+        sync: false
+      - key: TWITCH_REDIRECT_URI
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: OPENAI_API_KEY
+        sync: false
