@@ -1,7 +1,6 @@
 services:
-  - type: web
-    name: clipforge-ai
-    runtime: docker
-    plan: free
-    healthCheckPath: /health
-    autoDeploy: true
+
+type: web name: clipforge-ai runtime: node plan: free buildCommand: npm install startCommand: npm start envVars:
+key: SHOTSTACK_API_KEY sync: false
+key: SHOTSTACK_ENV value: stage
+key: APP_BASE_URL sync: false
