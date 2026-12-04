@@ -147,7 +147,7 @@ app.post("/api/jobs", upload.fields([{ name:"banner", maxCount:1 }, { name:"sour
   const sourceFile = req.files?.sourceVideo?.[0] || null;
   const bannerFile = req.files?.banner?.[0] || null;
   if (!sourceFile && url) {
-    const isTwitch = /^https?:\\/\\/(www\\.)?(twitch\\.tv|clips\\.twitch\\.tv)\\//i.test(url);
+    const isTwitch = /^https?:\/\/(www\.)?(twitch\.tv|clips\.twitch\.tv)\//i.test(url);
     if (!isTwitch) return res.status(400).json({error:"Укажи корректную публичную ссылку Twitch."});
     return res.status(501).json({error:"Ссылка Twitch принята, но автоматическое получение MP4 из стрима/VOD ещё не подключено. Для этого нужен разрешённый доступ к исходному видео через владельца канала или официальный авторизованный источник. Пока можно загрузить видеофайл ниже."});
   }
