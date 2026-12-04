@@ -1,34 +1,37 @@
-# CLIPFORGE AI — MVP
+# CLIPFORGE AI — update 2.0
 
-Мобильный веб-интерфейс и сервер для создания пяти 40-секундных клипов.
+## What this build includes
+- New dark responsive interface.
+- YouTube reference URL field.
+- Direct video-file URL input (no phone upload).
+- Optional ad banner URL (image or video).
+- Five 40-second vertical 1080x1920 MP4 renders.
+- 5-second mid-clip freeze using Shotstack speed tween.
+- Banner shown with `contain`/no crop over the freeze.
+- Shotstack rich-caption auto transcription and styled captions.
+- Status polling and real MP4 download links after render completion.
 
-## Что умеет MVP
-- Принимает ссылку YouTube.
-- Загружает ролик через yt-dlp.
-- Выбирает пять непересекающихся фрагментов по уровню звуковой активности.
-- Рендерит MP4-клипы через FFmpeg.
-- Показывает скачивание результатов.
-- Накладывает загруженный рекламный баннер на 5 секунд в центре клипа (или текстовый баннер).
+## Important source limitation
+A normal YouTube watch/share URL is not a direct MP4 asset URL. The YouTube embedded player does not expose the original MP4 stream for arbitrary downloading/editing. This project intentionally does not bypass YouTube bot checks, access controls, or download restrictions. To render, provide a direct HTTPS MP4 URL for media you own or are authorized to process. No phone upload is required.
 
-**Важно:** выбор «эпичных» моментов сейчас эвристический — по громкости звука, а не полноценное понимание сюжета нейросетью. Для коммерческой версии потребуется более сильная модель анализа, очередь задач, постоянное хранилище, авторизация, лимиты и платежи.
+The five clips are evenly spaced 35-second source sections, each extended by a 5-second freeze to make a 40-second output. This is automatic segmentation, not AI semantic highlight detection.
 
-## Локальный запуск
-Требуются Node.js 20+, FFmpeg, FFprobe и yt-dlp.
+## Deploy on Render
+1. Upload/replace repository files with the contents of this ZIP.
+2. In Render, open the existing Web Service → Environment.
+3. Add `SHOTSTACK_API_KEY` from your Shotstack dashboard.
+4. Set `SHOTSTACK_ENV` to `stage` for sandbox tests, or `production` for paid production renders.
+5. Set `APP_BASE_URL` to your Render service URL (reserved for future callback support).
+6. Redeploy.
 
-```bash
-npm install
-npm start
-```
-Откройте http://localhost:3000
+Shotstack uses API keys in the `x-api-key` header. Keep the key only in Render Environment; never put it in `index.html` or GitHub.
 
-## Бесплатное размещение
-1. Создайте аккаунт GitHub и новый пустой репозиторий.
-2. Загрузите содержимое этой папки в репозиторий.
-3. Создайте аккаунт Render и выберите **New → Blueprint**.
-4. Подключите репозиторий. Render прочитает `render.yaml` и `Dockerfile`.
-5. После сборки Render выдаст адрес вида `https://имя-сервиса.onrender.com`.
+## Costs
+Shotstack sandbox output may contain a watermark. Production renders consume credits according to the Shotstack plan. Render free services may sleep when idle.
 
-Бесплатные веб-сервисы могут «засыпать», иметь ограничения CPU/памяти и временное файловое хранилище. Большие видео могут не обработаться. Для реального коммерческого запуска понадобится платный сервер и объектное хранилище.
-
-## Авторские права и доступность
-Используйте только видео, которые вы создали, либо на использование и обработку которых у вас есть разрешение. Возможность загрузки зависит от доступности ролика и ограничений платформы. Не используйте сервис для обхода приватности, DRM или иных ограничений доступа.
+## Files
+- `server.js` — API and Shotstack integration
+- `public/index.html` — website UI
+- `package.json` — dependencies
+- `render.yaml` — Render service blueprint
+- 
