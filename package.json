@@ -1,1 +1,9 @@
-{ "name": "clipforge-ai", "version": "2.0.1", "private": true, "main": "server.js", "scripts": { "start": "node server.js" }, "dependencies": { "express": "^4.21.2" }, "engines": { "node": ">=18" } }
+{
+  "name": "clipforge-ai",
+  "version": "2.0.1",
+  "private": true,
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "express": "^4.21.2" },
+  "engines": { "node": ">=18" }
+}
