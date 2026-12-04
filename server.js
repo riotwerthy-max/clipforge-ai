@@ -67,21 +67,29 @@ async function processJob(id, rawUrl, bannerPath, bannerMime, bannerText) {
     let info; try { info = JSON.parse(meta.stdout); } catch { throw new Error('Twitch не вернул данные о записи. Возможно, VOD недоступен без входа или удалён.'); }
     const duration = Number(info.duration || 0);
     if (!duration || duration < 200) throw new Error('VOD должен быть доступен публично и длиться минимум 3 минуты 20 секунд.');
-    update(id, { progress: 12, message: 'Получаем видеофайл. Это может занять несколько минут…' });
-    const source = path.join(dir, 'source.%(ext)s');
-    await run('yt-dlp', ['--no-warnings', '--no-playlist', '-f', 'bv*+ba/b', '--merge-output-format', 'mp4', '-o', source, url], 25 * 60 * 1000);
-    const files = fs.readdirSync(dir).filter(f => f.startsWith('source.') && !f.endsWith('.part') && !f.endsWith('.ytdl'));
-    if (!files.length) throw new Error('Видео скачалось не полностью или Twitch не отдал файл.');
-    const input = path.join(dir, files[0]);
+    // Не скачиваем весь VOD: это и вызывало зависание интерфейса на 12%.
+    // Запрашиваем только пять 40-секундных фрагментов через yt-dlp/FFmpeg.
     const starts = Array.from({ length: 5 }, (_, i) => Math.floor((duration - 40) * i / 4));
     const clips = [];
     for (let i = 0; i < 5; i++) {
-      update(id, { progress: 30 + i * 13, message: `Создаём клип ${i + 1} из 5 и добавляем рекламу…` });
-      const raw = path.join(dir, `raw-${i + 1}.mp4`), out = path.join(dir, `clip-${i + 1}.mp4`);
-      await run('ffmpeg', ['-y', '-ss', String(starts[i]), '-i', input, '-t', '40', '-c', 'copy', '-avoid_negative_ts', 'make_zero', raw], 5 * 60 * 1000);
+      const start = starts[i];
+      const end = start + 40;
+      update(id, { progress: 12 + i * 3, message: `Загружаем фрагмент ${i + 1} из 5 (40 секунд)…` });
+      const template = path.join(dir, `raw-${i + 1}.%(ext)s`);
+      await run('yt-dlp', [
+        '--no-warnings', '--no-playlist', '--no-part', '--force-overwrites',
+        '--download-sections', `*${start}-${end}`, '--force-keyframes-at-cuts',
+        '-f', 'bv*+ba/b', '--merge-output-format', 'mp4',
+        '-o', template, url
+      ], 8 * 60 * 1000);
+      const rawName = fs.readdirSync(dir).find(f => f.startsWith(`raw-${i + 1}.`) && !f.endsWith('.part') && !f.endsWith('.ytdl'));
+      if (!rawName) throw new Error(`Twitch не отдал фрагмент ${i + 1}. Возможно, эта запись недоступна для скачивания.`);
+      const raw = path.join(dir, rawName);
+      const out = path.join(dir, `clip-${i + 1}.mp4`);
+      update(id, { progress: 28 + i * 13, message: `Добавляем рекламу в клип ${i + 1} из 5…` });
       await addAd(raw, out, bannerPath, bannerMime, bannerText);
       await fs.promises.rm(raw, { force: true });
-      clips.push({ name: `Клип ${i + 1}`, start: starts[i], url: `/files/${id}/clip-${i + 1}.mp4` });
+      clips.push({ name: `Клип ${i + 1}`, start, url: `/files/${id}/clip-${i + 1}.mp4` });
     }
     update(id, { status: 'done', progress: 100, message: 'Готово! Пять MP4-клипов созданы.', clips });
     await fs.promises.rm(input, { force: true });
