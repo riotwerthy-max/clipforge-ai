@@ -16,51 +16,48 @@
 </style>
 </head>
 <body><main class="wrap">
-<header class="top"><div class="brand"><div class="logo">✦</div>CLIPFORGE <span class="grad">AI</span></div><div class="pill">VIDEO STUDIO · BETA</div></header>
-<section class="hero"><div class="eyebrow">YOUR VIDEO. FIVE MOMENTS.</div><h1>Длинное видео.<br><span class="grad">Пять сильных клипов.</span></h1><p>Вставь ссылку на Twitch-стрим или VOD либо загрузи видеофайл. Подготовь пять клипов по 40 секунд с рекламной вставкой.</p></section>
+<header class="top"><div class="brand"><div class="logo">✦</div>CLIPFORGE <span class="grad">AI</span></div><div style="display:flex;align-items:center;gap:10px"><div class="pill" id="accountState">TWITCH НЕ ПОДКЛЮЧЁН</div><a class="download" id="loginBtn" href="/auth/twitch" style="background:#9147ff;color:white;border:0">Войти через Twitch</a><button class="download" id="logoutBtn" style="display:none;background:transparent;cursor:pointer">Выйти</button></div></header>
+<section class="hero"><div class="eyebrow">YOUR VIDEO. FIVE MOMENTS.</div><h1>Длинное видео.<br><span class="grad">Пять сильных клипов.</span></h1><p>Войди через Twitch, вставь ссылку на свою запись VOD и получи пять клипов по 40 секунд с рекламной вставкой.</p></section>
 <section class="card">
-<label class="label" for="twitchUrl">① Ссылка на Twitch-стрим или VOD</label>
-<input class="input" id="twitchUrl" type="url" placeholder="https://www.twitch.tv/username или https://www.twitch.tv/videos/..." autocomplete="url">
-<div class="hint">Вставь публичную ссылку на канал, трансляцию или запись. Для обработки исходного видео серверу всё равно потребуется разрешённый доступ к медиапотоку.</div>
-<label class="label" for="sourceVideo">Или загрузи исходное видеофайл</label><div class="upload"><input id="sourceVideo" type="file" accept="video/mp4,video/quicktime,video/webm,video/x-matroska"><small>MP4 / MOV / WebM · до 100 МБ. Используй видео, которое имеешь право обрабатывать.</small></div>
+<label class="label" for="twitchUrl">① Ссылка на Twitch VOD (запись)</label>
+<input class="input" id="twitchUrl" type="url" placeholder="https://www.twitch.tv/videos/123456789" autocomplete="url">
+<div class="hint">Пока поддерживаются ссылки именно на запись вида /videos/ID. Для обработки войди в аккаунт владельца этого канала или редактора с правами управления клипами. Ссылки только на страницу канала/прямой эфир не подходят.</div>
 <div class="grid"><div><label class="label">② Рекламный баннер (необязательно)</label><div class="upload"><input id="banner" type="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime,video/webm"><small>PNG / JPG / WebP или MP4 / MOV / WebM · до 50 МБ · покажем 5 секунд в середине</small></div></div><div><label class="label" for="bannerText">Текст, если нет картинки</label><input class="input" id="bannerText" maxlength="35" value="ВАША РЕКЛАМА" style="height:46px"><div class="hint">Отображается в центре клипа с 17,5 по 22,5 секунды.</div></div></div>
 <button class="btn" id="go">✦ СОЗДАТЬ 5 КЛИПОВ</button>
 <div class="status" id="status"><div class="statusline"><b id="statusTitle">Обработка видео</b><span id="pct">0%</span></div><div class="bar"><i id="bar"></i></div><div class="msg" id="msg">Подготавливаем задачу…</div></div>
 <div class="results" id="results"></div>
 </section>
 <div class="features"><div class="feat"><div class="icon">◈</div><b>5 вариантов</b><span>Разные моменты ролика</span></div><div class="feat"><div class="icon">⏱</div><b>40 секунд</b><span>Длина каждого клипа</span></div><div class="feat"><div class="icon">▣</div><b>Реклама 5 сек.</b><span>Баннер в середине</span></div></div>
-<div class="foot">CLIPFORGE AI · BETA<br>Алгоритм первой версии выбирает моменты по звуковой активности. Это не полноценное семантическое распознавание сюжета.<br>Не загружай приватные или защищённые материалы. Результаты хранятся временно на сервере.</div>
+<div class="foot">CLIPFORGE AI · BETA<br>CLIPFORGE создаёт пять фрагментов по 40 секунд из выбранных точек записи через официальный Twitch API. Баннер накладывается на 5 секунд в середине.<br>Нужен доступ к своему VOD или каналу, где ты назначен редактором. Результаты хранятся временно на сервере.</div>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let timer=null;
-function showError(s){$("status").classList.add("show");$("statusTitle").textContent="Не получилось";$("msg").textContent=s;$("bar").style.width="0%";$("pct").textContent="";}
-$("go").addEventListener("click",async()=>{
- const sourceFile=$("sourceVideo").files[0];
- const twitchUrl=$("twitchUrl").value.trim();
- if(!sourceFile && !twitchUrl){$("twitchUrl").focus();return showError("Вставь ссылку Twitch или выбери видеофайл.");}
- if(twitchUrl && !/^https?:\\/\\/(www\\.)?(twitch\\.tv|clips\\.twitch\\.tv)\\//i.test(twitchUrl)){return showError("Укажи корректную публичную ссылку Twitch.");}
- $("go").disabled=true;$("go").textContent="ОТПРАВЛЯЕМ…";$("results").innerHTML="";
- $("status").classList.add("show");$("statusTitle").textContent="Обработка видео";$("msg").textContent="Создаём задачу…";
- const fd=new FormData();fd.append("bannerText",$("bannerText").value);
- if(twitchUrl) fd.append("url",twitchUrl);
- if(sourceFile) fd.append("sourceVideo",sourceFile);
- if($("banner").files[0])fd.append("banner",$("banner").files[0]);
- try{
-  const r=await fetch("/api/jobs",{method:"POST",body:fd});const data=await r.json();if(!r.ok)throw new Error(data.error||"Ошибка запуска");
-  poll(data.id);
- }catch(e){showError(e.message);$("go").disabled=false;$("go").textContent="✦ СОЗДАТЬ 5 КЛИПОВ";}
+function showError(s){$('status').classList.add('show');$('statusTitle').textContent='Не получилось';$('msg').textContent=s;$('bar').style.width='0%';$('pct').textContent='';}
+async function loadMe(){
+ try{const r=await fetch('/api/me');const d=await r.json();
+  if(d.connected){$('accountState').textContent='TWITCH: '+d.user.display_name;$('loginBtn').style.display='none';$('logoutBtn').style.display='inline-block';}
+  else {$('accountState').textContent=d.configured?'TWITCH НЕ ПОДКЛЮЧЁН':'НУЖНА НАСТРОЙКА TWITCH';$('loginBtn').style.display='inline-block';$('logoutBtn').style.display='none';if(!d.configured)$('loginBtn').title='Администратору нужно настроить Twitch OAuth в Render';}
+ }catch(e){$('accountState').textContent='СТАТУС НЕИЗВЕСТЕН';}
+}
+$('logoutBtn').addEventListener('click',async()=>{await fetch('/auth/logout',{method:'POST'});location.reload();});
+loadMe();
+const params=new URLSearchParams(location.search);
+if(params.has('twitch_error'))showError(params.get('twitch_error'));
+if(params.get('twitch')==='connected'){history.replaceState({},'', '/');$('status').classList.add('show');$('statusTitle').textContent='Twitch подключён';$('msg').textContent='Теперь вставь ссылку на свой VOD и нажми «Создать 5 клипов». ';}
+$('go').addEventListener('click',async()=>{
+ const twitchUrl=$('twitchUrl').value.trim();
+ if(!twitchUrl){$('twitchUrl').focus();return showError('Вставь ссылку на Twitch VOD.');}
+ if(!/^https?:\/\/(www\.)?twitch\.tv\/videos\/\d+/i.test(twitchUrl))return showError('Нужна ссылка вида https://www.twitch.tv/videos/123456789. Ссылка только на канал не содержит ID записи.');
+ $('go').disabled=true;$('go').textContent='ОТПРАВЛЯЕМ…';$('results').innerHTML='';$('status').classList.add('show');$('statusTitle').textContent='Обработка VOD';$('msg').textContent='Отправляем задачу в Twitch…';
+ const fd=new FormData();fd.append('url',twitchUrl);fd.append('bannerText',$('bannerText').value);if($('banner').files[0])fd.append('banner',$('banner').files[0]);
+ try{const r=await fetch('/api/jobs',{method:'POST',body:fd});const data=await r.json();if(!r.ok)throw new Error(data.error||'Ошибка запуска');poll(data.id);}
+ catch(e){showError(e.message);$('go').disabled=false;$('go').textContent='✦ СОЗДАТЬ 5 КЛИПОВ';}
 });
 async function poll(id){
- try{
-  const r=await fetch("/api/jobs/"+id);const j=await r.json();if(!r.ok)throw new Error(j.error||"Ошибка статуса");
-  $("bar").style.width=(j.progress||0)+"%";$("pct").textContent=(j.progress||0)+"%";$("msg").textContent=j.message||"В работе…";
-  if(j.status==="done"){
-   $("statusTitle").textContent="Готово";$("results").innerHTML=j.clips.map((c,i)=>`<div class="result"><div><div class="rname">✦ ${c.name}</div><div class="rsub">40 секунд · начало с ${Math.floor(c.start/60)}:${String(Math.floor(c.start%60)).padStart(2,"0")}</div></div><a class="download" href="${c.url}" download="clip-${i+1}.mp4">↓ Скачать</a></div>`).join("");
-   $("go").disabled=false;$("go").textContent="✦ СОЗДАТЬ ЕЩЁ 5 КЛИПОВ";return;
-  }
-  if(j.status==="error")throw new Error(j.message);
-  setTimeout(()=>poll(id),2500);
- }catch(e){showError(e.message);$("go").disabled=false;$("go").textContent="✦ ПОПРОБОВАТЬ СНОВА";}
+ try{const r=await fetch('/api/jobs/'+id);const j=await r.json();if(!r.ok)throw new Error(j.error||'Ошибка статуса');
+  $('bar').style.width=(j.progress||0)+'%';$('pct').textContent=(j.progress||0)+'%';$('msg').textContent=j.message||'В работе…';
+  if(j.status==='done'){$('statusTitle').textContent='Готово';$('results').innerHTML=j.clips.map((c,i)=>`<div class="result"><div><div class="rname">✦ ${c.name}</div><div class="rsub">40 секунд · начало примерно с ${Math.floor(c.start/60)}:${String(Math.floor(c.start%60)).padStart(2,'0')}</div></div><a class="download" href="${c.url}" download="clip-${i+1}.mp4">↓ Скачать</a></div>`).join('');$('go').disabled=false;$('go').textContent='✦ СОЗДАТЬ ЕЩЁ 5 КЛИПОВ';return;}
+  if(j.status==='error')throw new Error(j.message);setTimeout(()=>poll(id),2500);
+ }catch(e){showError(e.message);$('go').disabled=false;$('go').textContent='✦ ПОПРОБОВАТЬ СНОВА';}
 }
 </script></body></html>
